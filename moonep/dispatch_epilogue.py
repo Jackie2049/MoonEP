@@ -309,7 +309,7 @@ class DispatchEpilogueKernel:
 # Host launcher with per-shape compile cache
 # ============================================================================
 
-@functools.lru_cache(maxsize=None)
+@functools.lru_cache(maxsize=128)
 def _max_smem_per_block_optin(device_index: int) -> int:
     return torch.cuda.get_device_properties(device_index).shared_memory_per_block_optin
 
@@ -336,7 +336,7 @@ def _check_epilogue_plan(
     _check_tensor(plan.dup_counts, "dup_counts", (2,))
 
 
-@functools.lru_cache(maxsize=None)
+@functools.lru_cache(maxsize=128)
 def _get_compiled(
     H: int,
     NvS: int,

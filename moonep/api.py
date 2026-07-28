@@ -62,7 +62,7 @@ from .buffer import (
     get_multicast_granularity,
 )
 from .constants import DEDUP_BUILDER_WARPS
-from .planning import MoonEPCommPlan, allocate_planning_outputs, launch_planning
+from .planning import MoonEPCommPlan, allocate_planning_outputs, launch_planning, align_up
 from .inter_rank_sync import launch_inter_rank_sync
 from .dispatch import launch_dispatch
 from .dispatch_epilogue import launch_dispatch_epilogue
@@ -74,10 +74,7 @@ from .grad_reduce import launch_grad_reduce
 logger = logging.getLogger(__name__)
 
 
-def _align_up(x: int, alignment: int) -> int:
-    """Round x up to a multiple of alignment."""
-    return ((x + alignment - 1) // alignment) * alignment
-
+    # No local definition — imported from .planning
 
 def _num_sms_dedup_from_env(max_sms: int) -> int:
     """Resolve the local epilogue/prologue SM count.
@@ -297,8 +294,8 @@ def _create_context(
 
     # Meta offsets are int32 elements. Vectorized regions are 16B-aligned.
     WEIGHTS_OFF = 0
-    TPE_OFF = _align_up(NvS, 4)
-    PLAN_OFF = _align_up(TPE_OFF + R * E, 4)
+    TPE_OFF = align_up(NvS, 4)
+    PLAN_OFF = align_up(TPE_OFF + R * E, 4)
     broadcast_elems = 3 * E * R
     assert broadcast_elems % 4 == 0, (
         f"broadcast_elems ({broadcast_elems}) must be divisible by 4"
@@ -312,8 +309,8 @@ def _create_context(
     )
 
     # C1 scratch segments are padded so bulk copies can stay vectorized.
-    N4 = _align_up(N, 4)
-    TOPK0_OFF = _align_up(PLAN_OFF + planning_out_elems, 4)
+    N4 = align_up(N, 4)
+    TOPK0_OFF = align_up(PLAN_OFF + planning_out_elems, 4)
     ORDER_OFF = TOPK0_OFF + N4
     ORDER0_OFF = ORDER_OFF + N4
     BARRIER_OFF = ORDER0_OFF + N4
@@ -328,7 +325,7 @@ def _create_context(
     mc_gran = get_multicast_granularity(R)
     chunk_align_bytes = max(gran, mc_gran)
     meta_chunk_bytes = meta_chunk_logical * 4
-    meta_chunk_padded = _align_up(meta_chunk_bytes, chunk_align_bytes) // 4
+    meta_chunk_padded = align_up(meta_chunk_bytes, chunk_align_bytes) // 4
 
     # Some CuTe DSL address expressions multiply a runtime Int32 rank/drank by
     # these constexpr strides, so guard the largest reachable nonnegative index.

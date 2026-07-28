@@ -277,12 +277,12 @@ class PrefetchKernel:
             cute.arch.cp_async_bulk_wait_group(0, read=True)
 
 
-@functools.lru_cache(maxsize=None)
+@functools.lru_cache(maxsize=128)
 def _max_smem_per_block_optin(device_index: int) -> int:
     return torch.cuda.get_device_properties(device_index).shared_memory_per_block_optin
 
 
-@functools.lru_cache(maxsize=None)
+@functools.lru_cache(maxsize=128)
 def _get_compiled(
     E: int,
     H: int,

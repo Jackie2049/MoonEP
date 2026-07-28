@@ -20,11 +20,10 @@ from moonep._C import (
     nvl_multicast_bind_map,
 )
 
-_ELEM_SIZE = {
-    torch.float32: 4,
-    torch.bfloat16: 2,
-    torch.int32: 4,
-}
+def _get_elem_size(dtype: torch.dtype) -> int:
+    """Lookup element size for a torch dtype."""
+    return torch.finfo(dtype).bits // 8 if dtype.is_floating_point else \
+           torch.iinfo(dtype).bits // 8
 
 
 def pad_to_granularity(nbytes: int) -> int:
@@ -38,7 +37,7 @@ def pad_dim0_for_alignment(chunk_shape: list[int], dtype: torch.dtype) -> int:
 
     Returns the padded dim0 value (>= chunk_shape[0]).
     """
-    elem_size = _ELEM_SIZE[dtype]
+    elem_size = _get_elem_size(dtype)
     inner_size = elem_size
     for d in chunk_shape[1:]:
         inner_size *= d  # bytes per row
@@ -254,6 +253,7 @@ def create_nvl_single_owner_tensor(
     dtype: torch.dtype,
     owner_rank: int,
     local_rank: int,
+    group: dist.ProcessGroup | None = None,
 ) -> torch.Tensor:
     """Allocate a VMM tensor on one GPU, visible to all ranks via NVLink.
 
@@ -262,7 +262,7 @@ def create_nvl_single_owner_tensor(
     accesses go over NVLink).  shape must already be padded to VMM granularity
     (use pad_dim0_for_alignment).
     """
-    world_size = dist.get_world_size()
+    world_size = dist.get_world_size(group=group)
     if local_rank == owner_rank:
         keepalive, local_fd, owned_handle = nvl_dist_alloc(shape=shape, dtype=dtype)
         nvl_release_mem_handle(owned_handle)
@@ -270,7 +270,7 @@ def create_nvl_single_owner_tensor(
         local_fd = None
 
     fds = _exchange_ipc_fds(local_fd, [owner_rank], local_rank, world_size,
-                            group=None)
+                            group=group)
     if local_fd is not None:
         os.close(local_fd)
     owner_fd = fds[owner_rank]

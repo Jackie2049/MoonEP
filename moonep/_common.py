@@ -16,6 +16,8 @@ Note: cp.async.bulk is a single-thread instruction; callers must wrap the
 inline asm in ``if cute.arch.lane_idx() == 0:``.
 """
 
+import os
+
 import cutlass
 from cutlass import Int32, Int64, Uint32
 from cutlass._mlir.dialects import llvm
@@ -33,8 +35,12 @@ GRID_SYNC_TAG = 0x80000000
 # Same value as GRID_SYNC_TAG
 WARP_SYNC_TAG = 0x80000000
 
-# spin-wait timeout. Fail-fast on timeout to avoid further polluting the barrier state.
-BARRIER_TIMEOUT_CYCLES = 100 * 2_000_000_000
+# spin-wait timeout (approx 100 seconds at 2GHz). Fail-fast on timeout to avoid
+# further polluting the barrier state. Override via MOONEP_BARRIER_TIMEOUT_CYCLES.
+_BARRIER_TIMEOUT_DEFAULT = 100 * 2_000_000_000
+BARRIER_TIMEOUT_CYCLES = int(os.environ.get(
+    "MOONEP_BARRIER_TIMEOUT_CYCLES", str(_BARRIER_TIMEOUT_DEFAULT)
+))
 
 
 @dsl_user_op
