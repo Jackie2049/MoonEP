@@ -1135,7 +1135,7 @@ class PlanningKernel:
 # ============================================================
 # Host side: compile cache + launch
 # ============================================================
-@functools.lru_cache(maxsize=None)
+@functools.lru_cache(maxsize=128)
 def _get_compiled(R, E, B, S, K, NvS_capacity, NvS, num_vblocks, meta_stride,
                   TPE_OFF, PLAN_OFF, BARRIER_OFF, TOPK0_OFF, ORDER_OFF, ORDER0_OFF,
                   token_padding, num_sms):
