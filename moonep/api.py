@@ -62,7 +62,7 @@ from .buffer import (
     get_multicast_granularity,
 )
 from .constants import DEDUP_BUILDER_WARPS
-from .planning import MoonEPCommPlan, allocate_planning_outputs, launch_planning
+from .planning import MoonEPCommPlan, allocate_planning_outputs, launch_planning, align_up as _align_up
 from .inter_rank_sync import launch_inter_rank_sync
 from .dispatch import launch_dispatch
 from .dispatch_epilogue import launch_dispatch_epilogue
@@ -72,11 +72,6 @@ from .prefetch import launch_prefetch
 from .grad_reduce import launch_grad_reduce
 
 logger = logging.getLogger(__name__)
-
-
-def _align_up(x: int, alignment: int) -> int:
-    """Round x up to a multiple of alignment."""
-    return ((x + alignment - 1) // alignment) * alignment
 
 
 def _num_sms_dedup_from_env(max_sms: int) -> int:
