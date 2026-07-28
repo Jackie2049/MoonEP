@@ -20,11 +20,9 @@ from moonep._C import (
     nvl_multicast_bind_map,
 )
 
-_ELEM_SIZE = {
-    torch.float32: 4,
-    torch.bfloat16: 2,
-    torch.int32: 4,
-}
+def _get_elem_size(dtype: torch.dtype) -> int:
+    """Lookup element size for a torch dtype."""
+    return torch.finfo(dtype).bits // 8 if dtype.is_floating_point else            torch.iinfo(dtype).bits // 8
 
 
 def pad_to_granularity(nbytes: int) -> int:
@@ -38,7 +36,7 @@ def pad_dim0_for_alignment(chunk_shape: list[int], dtype: torch.dtype) -> int:
 
     Returns the padded dim0 value (>= chunk_shape[0]).
     """
-    elem_size = _ELEM_SIZE[dtype]
+    elem_size = _get_elem_size(dtype)
     inner_size = elem_size
     for d in chunk_shape[1:]:
         inner_size *= d  # bytes per row
