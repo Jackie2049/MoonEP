@@ -89,7 +89,7 @@ def _num_threads_for_ranks(R: int) -> int:
     return max(32, ((R + 31) // 32) * 32)
 
 
-@functools.lru_cache(maxsize=None)
+@functools.lru_cache(maxsize=128)
 def _get_compiled(
     R: int,
     meta_stride: int,
